@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AetherPlan // AI Study Planner Agent</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+  <!-- PDF.js library for parsing syllabus PDFs client-side -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+</head>
+<body>
+  <!-- Background Decorative Orbs -->
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+
+  <div class="app-container">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="logo-area">
+        <div class="logo-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+          </svg>
+        </div>
+        <div class="logo-text">
+          <h1>Aether<span>Plan</span></h1>
+          <p>Agentic AI Study Planner</p>
+        </div>
+      </div>
+      
+      <div class="header-actions">
+        <button id="themeToggleBtn" class="action-btn" aria-label="Toggle Theme">
+          <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+          <svg class="moon-icon d-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="app-main">
+      <!-- Grid Layout: Settings Panel (Sidebar) & Dashboard (Main View) -->
+      <div class="dashboard-grid">
+        
+        <!-- SIDEBAR: Setup and Configuration -->
+        <aside class="sidebar-panel">
+          <div class="glass-card config-card">
+            <div class="card-header">
+              <span class="step-num">01</span>
+              <h2>Study Parameters</h2>
+            </div>
+            
+            <div class="form-group">
+              <label for="apiProvider">AI Provider</label>
+              <select id="apiProvider">
+                <option value="gemini">Gemini API (Google)</option>
+                <option value="openai">OpenAI API</option>
+                <option value="groq">Groq API</option>
+                <option value="ollama">Ollama (Local)</option>
+                <option value="openrouter">OpenRouter API</option>
+                <option value="deepseek">DeepSeek API</option>
+                <option value="custom">Custom Endpoint</option>
+              </select>
+            </div>
+
+            <div class="form-row api-config-row">
+              <div class="form-group" id="modelSelectGroup">
+                <label for="apiModel">Model</label>
+                <select id="apiModel">
+                  <!-- Dynamically populated by app.js -->
+                </select>
+                <input type="text" id="customModelInput" placeholder="e.g. deepseek-chat" class="d-none mt-2">
+              </div>
+              <div class="form-group d-none" id="customEndpointGroup">
+                <label for="apiEndpoint">Endpoint URL</label>
+                <input type="text" id="apiEndpoint" placeholder="e.g. http://localhost:11434/v1">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="apiKey" id="apiKeyLabel">Gemini API Key</label>
+              <div class="input-wrapper">
+                <input type="password" id="apiKey" placeholder="Insert your key here..." autocomplete="off">
+                <button type="button" id="toggleApiKey" class="input-icon-btn" aria-label="Toggle password visibility">
+                  <svg id="eyeOpenIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0z"/>
+                    <circle cx="12" cy="12" r="3"/>
+                  </svg>
+                  <svg id="eyeClosedIcon" class="d-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68M6.61 6.61A13.52 13.52 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61M3 3l18 18"/>
+                  </svg>
+                </button>
+              </div>
+              <div class="form-note">
+                <span class="warning-dot"></span> <span id="apiKeyHelpText">Saved locally. Get key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>.</span>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="subject">Subject / Exam Name</label>
+                <input type="text" id="subject" value="Machine Learning" placeholder="e.g. Advanced Calculus">
+              </div>
+              
+              <div class="form-group">
+                <label for="dailyHours">Hours / Day</label>
+                <input type="number" id="dailyHours" value="3" min="1" max="16">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="examDate">Exam Target Date</label>
+              <input type="date" id="examDate">
+            </div>
+
+            <div class="form-group">
+              <div class="label-with-action">
+                <label for="syllabus">Syllabus Topics (Optional)</label>
+                <span id="syllabusCount" class="badge-neutral">0 topics</span>
+              </div>
+              <div class="syllabus-builder">
+                <div class="input-wrapper">
+                  <input type="text" id="syllabusInput" placeholder="Add topic (press Enter or Click +)">
+                  <button type="button" id="addSyllabusBtn" class="input-icon-btn primary" title="Add topic" aria-label="Add topic">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                      <path d="M12 5v14M5 12h14"/>
+                    </svg>
+                  </button>
+                </div>
+                <div id="syllabusTags" class="tag-container">
+                  <!-- Dynamic tags will appear here -->
+                </div>
+                <textarea id="syllabusBackup" class="d-none" title="Syllabus Backup" placeholder="Syllabus backup"></textarea>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <div class="label-with-action">
+                <label>Reference Materials (PDF/TXT/MD)</label>
+                <span id="docCount" class="badge-neutral">0 files</span>
+              </div>
+              <input type="file" id="fileInput" multiple accept=".pdf,.txt,.md,.json,.js" class="visually-hidden" title="Upload reference files" aria-label="Upload reference files">
+              <div class="file-uploader" id="dropZone">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="17 8 12 3 7 8"/>
+                  <line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+                <p>Drag & drop or <span>browse files</span></p>
+              </div>
+              <div class="file-list" id="fileList">
+                <!-- Uploaded file items will render here dynamically -->
+              </div>
+            </div>
+
+            <button id="generateBtn" class="primary-btn">
+              <span class="btn-text">Generate Study Plan</span>
+              <div class="btn-loader d-none">
+                <div class="spinner"></div>
+              </div>
+            </button>
+            
+            <div id="agentStatus" class="agent-status-panel d-none">
+              <div class="status-indicator">
+                <span class="pulse-ring"></span>
+                <span class="status-title">Agent Thinking...</span>
+              </div>
+              <ul class="agent-logs" id="agentLogs">
+                <!-- Log steps will append here -->
+              </ul>
+            </div>
+
+            <div id="troubleshootPanel" class="troubleshoot-panel d-none">
+              <div class="troubleshoot-header">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10"/>
+                  <line x1="12" y1="8" x2="12" y2="12"/>
+                  <line x1="12" y1="16" x2="12.01" y2="16"/>
+                </svg>
+                <h4>Troubleshooting Fetch Error</h4>
+              </div>
+              <div class="troubleshoot-content">
+                <p>A "Failed to Fetch" error is usually caused by network blocks or browser security (CORS) rules. Try these fixes:</p>
+                <ul class="troubleshoot-steps">
+                  <li id="guide-gemini" class="d-none"><strong>Gemini API</strong>: Check your API key. Adblockers/VPNs can sometimes block Google's API host.</li>
+                  <li id="guide-ollama" class="d-none"><strong>Ollama (Local)</strong>: You need to <a href="https://ollama.com/download" target="_blank" rel="noopener">download and install Ollama</a>. Run <code>ollama serve</code> in your terminal. Set the environment variable <code>OLLAMA_ORIGINS="*"</code> and restart Ollama to enable browser access.</li>
+                  <li id="guide-cors" class="d-none"><strong>OpenRouter/Groq/DeepSeek/OpenAI</strong>: Some of these APIs block direct browser calls (CORS). Install a <strong>CORS Bypass extension</strong>, or use <strong>OpenRouter API</strong> (which supports browsers). For <strong>DeepSeek</strong>, ensure your account has sufficient balance. For <strong>OpenRouter</strong>, try a different free model if one becomes unavailable.</li>
+                </ul>
+                <button type="button" class="outline-btn small-btn close-troubleshoot-btn" id="closeTroubleshootBtn">Dismiss</button>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <!-- MAIN VIEW: Study Plan Dashboard -->
+        <section class="main-dashboard">
+          
+          <!-- State 1: Welcome / No Plan Generated -->
+          <div id="emptyState" class="glass-card welcome-card">
+            <div class="welcome-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+              </svg>
+            </div>
+            <h2>Build your personalized AI Study Plan</h2>
+            <p>Input your exam date, daily time commitment, and topics. Our dual-agent setup calculates your requirements and designs a structured learning, practice, revision, and testing schedule.</p>
+            <div class="features-badge-row">
+              <span class="pill-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg> Free & Client-Side</span>
+              <span class="pill-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg> Interactive Progress</span>
+              <span class="pill-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg> Instant Replanning</span>
+            </div>
+          </div>
+
+          <!-- State 2: Active Plan Dashboard -->
+          <div id="planDashboard" class="plan-dashboard-content d-none">
+            
+            <!-- Dashboard Overview Stats Cards -->
+            <div class="stats-grid">
+              <div class="glass-card stat-card primary-gradient">
+                <div class="stat-inner">
+                  <div class="stat-info">
+                    <span class="stat-label">Subject Goal</span>
+                    <h3 id="planSubjectTitle">Machine Learning</h3>
+                    <p id="planGoalText" class="stat-desc">Prepare for the exam in 17 days.</p>
+                  </div>
+                  <div class="stat-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+                      <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+                    </svg>
+                  </div>
+                </div>
+              </div>
+
+              <div class="glass-card stat-card">
+                <div class="stat-inner">
+                  <div class="stat-info">
+                    <span class="stat-label">Days Remaining</span>
+                    <h2 id="planDaysLeft">17</h2>
+                    <p id="planDaysLabel" class="stat-desc">Full study days</p>
+                  </div>
+                  <div class="stat-icon circle-bg text-indigo">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                      <line x1="16" y1="2" x2="16" y2="6"/>
+                      <line x1="8" y1="2" x2="8" y2="6"/>
+                      <line x1="3" y1="10" x2="21" y2="10"/>
+                    </svg>
+                  </div>
+                </div>
+              </div>
+
+              <div class="glass-card stat-card">
+                <div class="stat-inner">
+                  <div class="stat-info">
+                    <span class="stat-label">Total Time Budget</span>
+                    <h2 id="planTotalHours">51h</h2>
+                    <p id="planDailyRateLabel" class="stat-desc">3.0 hours/day</p>
+                  </div>
+                  <div class="stat-icon circle-bg text-amber">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <circle cx="12" cy="12" r="10"/>
+                      <polyline points="12 6 12 12 16 14"/>
+                    </svg>
+                  </div>
+                </div>
+              </div>
+
+              <div class="glass-card stat-card progress-stat-card">
+                <div class="stat-inner">
+                  <div class="stat-info">
+                    <span class="stat-label">Plan Progress</span>
+                    <h2 id="progressPercent">0%</h2>
+                    <p id="progressRatio" class="stat-desc">0 / 0 tasks completed</p>
+                  </div>
+                  <div class="radial-progress-container">
+                    <svg class="radial-progress" viewBox="0 0 36 36">
+                      <path class="circle-bg-track" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+                      <path id="progressCircle" class="circle-fill-bar" stroke-dasharray="0, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+                    </svg>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Main Timeline & Replanning Column Layout -->
+            <div class="timeline-layout">
+              <!-- Left: Schedule Timeline -->
+              <div class="timeline-container">
+                <div class="section-title-row">
+                  <h3>Study Timeline</h3>
+                  <div class="timeline-actions">
+                    <button id="exportJsonBtn" class="outline-btn small-btn">Export JSON</button>
+                    <button id="clearPlanBtn" class="outline-btn small-btn danger">Reset Plan</button>
+                  </div>
+                </div>
+                
+                <div id="timelineList" class="timeline-list">
+                  <!-- Study Days will render here dynamically -->
+                </div>
+              </div>
+
+              <!-- Right: Replanning & Constraints Drawer -->
+              <div class="side-controls-container">
+                <div class="glass-card replan-card">
+                  <div class="card-header">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+                    </svg>
+                    <h3>AI Re-Scheduler</h3>
+                  </div>
+                  <p class="replan-info">Life changes! Have you got less time or missed a session? The Replanning Agent will compress and adjust remaining days.</p>
+                  
+                  <div class="quick-constraints">
+                    <span class="constraint-pill" data-preset="I missed Day 1, rebalance all subsequent days.">Missed a day</span>
+                    <span class="constraint-pill" data-preset="I now only have 2 days left before the exam, compress to essentials.">Compress to 2 days</span>
+                    <span class="constraint-pill" data-preset="I have less time, double the intensity for remaining tasks.">Double intensity</span>
+                    <span class="constraint-pill" data-preset="I want to focus more on practice and mock tests.">Focus on practice</span>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="replanInput">Custom Constraint Description</label>
+                    <textarea id="replanInput" rows="3" placeholder="e.g. 'I only have 1 hour a day for the next 3 days, adjust standard'"></textarea>
+                  </div>
+
+                  <button id="replanBtn" class="secondary-btn">
+                    <span class="btn-text">Re-Optimize Schedule</span>
+                    <div class="btn-loader d-none">
+                      <div class="spinner"></div>
+                    </div>
+                  </button>
+
+                  <div id="replanStatus" class="replan-status-text d-none"></div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+      </div>
+    </main>
+    
+    <footer class="app-footer">
+      <p>AetherPlan Agentic System // Built with Gemini 2.0 Flash</p>
+    </footer>
+  </div>
+
+  <script src="/app.js" type="module"></script>
+</body>
+</html>

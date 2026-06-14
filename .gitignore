@@ -1,0 +1,7 @@
+node_modules/
+OllamaSetup.exe
+.env
+.env.local
+.DS_Store
+dist/
+build/
